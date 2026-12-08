@@ -4,9 +4,9 @@ using TrackerSimulator.Contracts;
 namespace TrackerSimulator.Web.Services;
 
 /// <summary>
-/// Thread-safe in-memory store keeping the latest state and recent trail for each tracker.
+/// Thread-safe in-memory store keeping the latest state and route trail for each tracker.
 /// </summary>
-public sealed class InMemoryTelemetryStore(int maxTrailPoints = 40) : ITelemetryStore
+public sealed class InMemoryTelemetryStore(int maxTrailPoints = 1000) : ITelemetryStore
 {
     private readonly ConcurrentDictionary<string, DeviceHistory> _devices = new(StringComparer.OrdinalIgnoreCase);
 
@@ -29,11 +29,20 @@ public sealed class InMemoryTelemetryStore(int maxTrailPoints = 40) : ITelemetry
             .ToArray();
     }
 
+    public void ClearTrails()
+    {
+        foreach (var history in _devices.Values)
+        {
+            history.ClearTrail();
+        }
+    }
+
     private sealed class DeviceHistory(int maxPoints)
     {
         private readonly Lock _sync = new();
         private readonly Queue<GeoPoint> _trail = new();
         private TrackerTelemetry? _latest;
+        private GeoPoint? _lastPoint;
         private DateTimeOffset _receivedAtUtc;
 
         public DeviceTelemetryState Update(TrackerTelemetry telemetry, DateTimeOffset receivedAtUtc)
@@ -42,14 +51,55 @@ public sealed class InMemoryTelemetryStore(int maxTrailPoints = 40) : ITelemetry
             {
                 _latest = telemetry;
                 _receivedAtUtc = receivedAtUtc;
-                _trail.Enqueue(new GeoPoint(telemetry.Latitude, telemetry.Longitude));
 
-                while (_trail.Count > maxPoints)
+                var point = new GeoPoint(
+                    telemetry.Latitude,
+                    telemetry.Longitude,
+                    telemetry.AltitudeMeters,
+                    telemetry.SequenceNumber,
+                    telemetry.SpeedKmh,
+                    telemetry.TimestampUtc,
+                    telemetry.Address);
+
+                if (_lastPoint is null ||
+                    _lastPoint.Latitude != point.Latitude ||
+                    _lastPoint.Longitude != point.Longitude)
                 {
-                    _trail.Dequeue();
+                    _trail.Enqueue(point);
+                    _lastPoint = point;
+
+                    while (_trail.Count > maxPoints)
+                    {
+                        _trail.Dequeue();
+                    }
                 }
 
                 return new DeviceTelemetryState(_latest, _trail.ToArray(), _receivedAtUtc);
+            }
+        }
+
+        public void ClearTrail()
+        {
+            lock (_sync)
+            {
+                _trail.Clear();
+                if (_latest is not null)
+                {
+                    var current = new GeoPoint(
+                        _latest.Latitude,
+                        _latest.Longitude,
+                        _latest.AltitudeMeters,
+                        _latest.SequenceNumber,
+                        _latest.SpeedKmh,
+                        _latest.TimestampUtc,
+                        _latest.Address);
+                    _trail.Enqueue(current);
+                    _lastPoint = current;
+                }
+                else
+                {
+                    _lastPoint = null;
+                }
             }
         }
 

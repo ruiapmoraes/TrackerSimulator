@@ -40,4 +40,17 @@ public sealed class SimulationOptions
 
     [Range(-180.0, 180.0)]
     public double BaseLongitude { get; set; } = -46.633308;
+
+    public bool UseRoadRouting { get; set; } = true;
+
+    [Required]
+    public string OsrmBaseUrl { get; set; } = "https://router.project-osrm.org";
+
+    [Range(0.005, 1.0)]
+    public double RouteRadiusDegrees { get; set; } = 0.04;
+
+    public bool UseReverseGeocoding { get; set; } = true;
+
+    [Required]
+    public string NominatimBaseUrl { get; set; } = "https://nominatim.openstreetmap.org";
 }

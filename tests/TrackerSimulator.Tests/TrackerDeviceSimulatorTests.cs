@@ -18,6 +18,7 @@ public sealed class TrackerDeviceSimulatorTests
         Assert.Equal(2, second.SequenceNumber);
         Assert.InRange(second.Latitude, -90.0, 90.0);
         Assert.InRange(second.Longitude, -180.0, 180.0);
+        Assert.InRange(second.AltitudeMeters, 0.0, 3000.0);
         Assert.InRange(second.BatteryPercent, 0, 100);
         Assert.True(second.OdometerKm >= first.OdometerKm);
     }
@@ -42,5 +43,32 @@ public sealed class TrackerDeviceSimulatorTests
         }
 
         Assert.True(moved);
+    }
+
+    [Fact]
+    public void NextTelemetry_WithAssignedRoute_FollowsWaypointsAlongSegment()
+    {
+        var simulator = new TrackerDeviceSimulator("TRK-0003", -23.5500, -46.6300, seed: 1);
+        simulator.SetRoute(
+        [
+            new RoutePoint(-23.5500, -46.6300),
+            new RoutePoint(-23.5400, -46.6300) // Due north
+        ]);
+
+        var movedNorth = false;
+        for (var i = 0; i < 10; i++)
+        {
+            var packet = simulator.NextTelemetry(TimeSpan.FromSeconds(5));
+            if (packet.IgnitionOn && packet.SpeedKmh > 0)
+            {
+                Assert.True(packet.Latitude > -23.5500);
+                Assert.Equal(-46.6300, packet.Longitude, precision: 4);
+                Assert.InRange(packet.HeadingDegrees, 0.0, 1.0);
+                movedNorth = true;
+                break;
+            }
+        }
+
+        Assert.True(movedNorth);
     }
 }

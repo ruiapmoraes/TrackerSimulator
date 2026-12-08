@@ -33,14 +33,16 @@ TrackerSimulator.Worker  ──(HTTP POST /api/telemetry)──▶  TrackerSimul
 - **Blazor Web App** (`InteractiveServer`)
 - **SignalR** (atualizações em tempo real)
 - **Leaflet.js + OpenStreetMap** (visualização de mapa e trajetos)
+- **Serilog + OpenTelemetry** (logs estruturados, *tracing* distribuído e métricas no terminal via `ConsoleExporter`)
 - **xUnit** (testes unitários)
 
 ### Estrutura da Solução
 
-- `src/TrackerSimulator.Contracts`: contrato compartilhado (`TrackerTelemetry`).
-- `src/TrackerSimulator.Worker`: simulador de frota e publicador HTTP.
-- `src/TrackerSimulator.Web`: API de ingestão, store em memória, Hub SignalR e dashboard Blazor.
-- `tests/TrackerSimulator.Tests`: testes unitários do simulador, publicador HTTP e store em memória.
+- `src/TrackerSimulator.Contracts`: contrato compartilhado (`TrackerTelemetry`, `LocationAddress`) e diagnósticos (`TelemetryDiagnostics`).
+- `src/TrackerSimulator.Worker`: simulador de frota em vias reais (OSRM + fallback), geocodificação reversa opcional (Nominatim) e publicador HTTP.
+- `src/TrackerSimulator.Web`: API de ingestão, store em memória, Hub SignalR e dashboard Blazor com perfil de altitude e pontos clicáveis.
+- `tests/TrackerSimulator.Tests`: testes unitários do simulador, roteador OSRM, geocodificador, publicador HTTP e store em memória.
+- `docs/`: artigo Dev.to e planos técnicos de evolução ([road-routing-plan.md](docs/road-routing-plan.md), [observability-plan.md](docs/observability-plan.md) e [route-report-geocoding-plan.md](docs/route-report-geocoding-plan.md)).
 
 ### Configuração (`appsettings.json`)
 
@@ -52,6 +54,13 @@ As configurações do simulador ficam em `src/TrackerSimulator.Worker/appsetting
 - `EndpointUrl`: URL de destino da API (padrão: `http://localhost:5100/api/telemetry`).
 - `DryRun`: quando `true`, registra apenas nos logs sem enviar requisições HTTP.
 - `BaseLatitude` / `BaseLongitude`: coordenadas iniciais da frota.
+- `UseRoadRouting` / `OsrmBaseUrl` / `RouteRadiusDegrees`: roteamento em ruas reais via OSRM com fallback automático.
+- `UseReverseGeocoding` / `NominatimBaseUrl`: geocodificação reversa opcional via Nominatim (desativada por padrão em tempo real para escalar para múltiplos dispositivos).
+
+### Observabilidade & Roadmap
+
+- **Ativo no terminal:** **Serilog** (logs estruturados) e **OpenTelemetry** (*traces* `tracker.tick` / `telemetry.ingest` e métricas `tracker.packets.generated` / `telemetry.ingested` via `ConsoleExporter`).
+- **Próximos passos:** exportação OTLP para **.NET Aspire Dashboard** / Jaeger ([observability-plan.md](docs/observability-plan.md)) e geração de relatórios de rota com endereços sob demanda ([route-report-geocoding-plan.md](docs/route-report-geocoding-plan.md)).
 
 ### Como Executar
 
@@ -104,14 +113,16 @@ TrackerSimulator.Worker  ──(HTTP POST /api/telemetry)──▶  TrackerSimul
 - **Blazor Web App** (`InteractiveServer`)
 - **SignalR** (real-time telemetry broadcasting)
 - **Leaflet.js + OpenStreetMap** (interactive map and device trails)
+- **Serilog + OpenTelemetry** (structured logging, distributed tracing, and metrics via `ConsoleExporter`)
 - **xUnit** (unit testing)
 
 ### Solution Structure
 
-- `src/TrackerSimulator.Contracts`: shared telemetry contract (`TrackerTelemetry`).
-- `src/TrackerSimulator.Worker`: fleet simulator and HTTP telemetry publisher.
-- `src/TrackerSimulator.Web`: ingestion API, in-memory store, SignalR Hub, and Blazor dashboard.
-- `tests/TrackerSimulator.Tests`: unit tests for the simulator, HTTP publisher, and telemetry store.
+- `src/TrackerSimulator.Contracts`: shared telemetry contract (`TrackerTelemetry`, `LocationAddress`) and diagnostics (`TelemetryDiagnostics`).
+- `src/TrackerSimulator.Worker`: real-road fleet simulator (OSRM + fallback), optional reverse geocoding (Nominatim), and HTTP telemetry publisher.
+- `src/TrackerSimulator.Web`: ingestion API, in-memory store, SignalR Hub, and Blazor dashboard with altitude profile and clickable trail points.
+- `tests/TrackerSimulator.Tests`: unit tests for the simulator, OSRM route provider, reverse geocoder, HTTP publisher, and telemetry store.
+- `docs/`: Dev.to article draft and technical evolution plans ([road-routing-plan.md](docs/road-routing-plan.md), [observability-plan.md](docs/observability-plan.md), and [route-report-geocoding-plan.md](docs/route-report-geocoding-plan.md)).
 
 ### Configuration (`appsettings.json`)
 
@@ -123,6 +134,13 @@ Simulation settings are located in `src/TrackerSimulator.Worker/appsettings.json
 - `EndpointUrl`: target API endpoint (default: `http://localhost:5100/api/telemetry`).
 - `DryRun`: when `true`, logs telemetry payloads without making HTTP requests.
 - `BaseLatitude` / `BaseLongitude`: initial fleet coordinates.
+- `UseRoadRouting` / `OsrmBaseUrl` / `RouteRadiusDegrees`: real-street routing via OSRM with automatic offline fallback.
+- `UseReverseGeocoding` / `NominatimBaseUrl`: optional reverse geocoding via Nominatim (disabled by default in real-time streaming to scale across devices).
+
+### Observability & Roadmap
+
+- **Active in terminal:** **Serilog** (structured logs) and **OpenTelemetry** (`tracker.tick` / `telemetry.ingest` traces and `tracker.packets.generated` / `telemetry.ingested` metrics via `ConsoleExporter`).
+- **Next steps:** OTLP export to **.NET Aspire Dashboard** / Jaeger ([observability-plan.md](docs/observability-plan.md)) and on-demand route reports with addresses ([route-report-geocoding-plan.md](docs/route-report-geocoding-plan.md)).
 
 ### How to Run
 

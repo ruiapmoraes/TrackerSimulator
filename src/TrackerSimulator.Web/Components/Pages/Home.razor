@@ -38,46 +38,63 @@
         </section>
 
         <aside class="fleet-panel">
-            <div class="fleet-header">
-                <h2>Frota ativa</h2>
-                <span class="hint">Clique para centralizar</span>
-            </div>
-
-            @if (_devices.Count == 0)
+            @if (SelectedDevice is not null)
             {
-                <div class="empty-state">
-                    <p>Aguardando pacotes em <code>POST /api/telemetry</code>...</p>
-                    <p class="hint">Inicie o <code>TrackerSimulator.Worker</code> para ver os rastreadores no mapa.</p>
-                </div>
+                <TrackerDetailsPanel Device="SelectedDevice" OnBack="ClearSelection" />
             }
             else
             {
-                <div class="device-list">
-                    @foreach (var device in _devices)
-                    {
-                        var t = device.Latest;
-                        var statusClass = !t.IgnitionOn ? "off" : (t.SpeedKmh > 0 ? "moving" : "idle");
-
-                        <button type="button"
-                                class="device-card @(_selectedDeviceId == t.DeviceId ? "selected" : "")"
-                                @onclick="() => FocusDeviceAsync(t.DeviceId)">
-                            <div class="device-row">
-                                <span class="device-id">@t.DeviceId</span>
-                                <span class="badge @statusClass">
-                                    @(!t.IgnitionOn ? "Desligado" : (t.SpeedKmh > 0 ? "Em rota" : "Parado"))
-                                </span>
-                            </div>
-                            <div class="device-metrics">
-                                <span>@t.SpeedKmh.ToString("F1") km/h</span>
-                                <span>Bat: @t.BatteryPercent%</span>
-                                <span>Seq #@t.SequenceNumber</span>
-                            </div>
-                            <div class="device-coords">
-                                @t.Latitude.ToString("F5"), @t.Longitude.ToString("F5") · @t.OdometerKm.ToString("F1") km
-                            </div>
+                <div class="fleet-header">
+                    <div>
+                        <h2>Frota ativa</h2>
+                        <span class="hint">Clique para ver detalhes</span>
+                    </div>
+                    <div class="fleet-actions">
+                        <button type="button" class="btn-secondary" @onclick="ToggleTrailsAsync">
+                            @(_trailsVisible ? "Ocultar rotas" : "Mostrar rotas")
                         </button>
-                    }
+                        <button type="button" class="btn-secondary" @onclick="ClearTrailsAsync">
+                            Limpar rastros
+                        </button>
+                    </div>
                 </div>
+
+                @if (_devices.Count == 0)
+                {
+                    <div class="empty-state">
+                        <p>Aguardando pacotes em <code>POST /api/telemetry</code>...</p>
+                        <p class="hint">Inicie o <code>TrackerSimulator.Worker</code> para ver os rastreadores no mapa.</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="device-list">
+                        @foreach (var device in _devices)
+                        {
+                            var t = device.Latest;
+                            var statusClass = !t.IgnitionOn ? "off" : (t.SpeedKmh > 0 ? "moving" : "idle");
+
+                            <button type="button"
+                                    class="device-card @(_selectedDeviceId == t.DeviceId ? "selected" : "")"
+                                    @onclick="() => FocusDeviceAsync(t.DeviceId)">
+                                <div class="device-row">
+                                    <span class="device-id">@t.DeviceId</span>
+                                    <span class="badge @statusClass">
+                                        @(!t.IgnitionOn ? "Desligado" : (t.SpeedKmh > 0 ? "Em rota" : "Parado"))
+                                    </span>
+                                </div>
+                                <div class="device-metrics">
+                                    <span>@t.SpeedKmh.ToString("F1") km/h</span>
+                                    <span>Alt: @t.AltitudeMeters.ToString("F0") m</span>
+                                    <span>Bat: @t.BatteryPercent%</span>
+                                </div>
+                                <div class="device-coords">
+                                    @t.Latitude.ToString("F5"), @t.Longitude.ToString("F5") · @t.OdometerKm.ToString("F1") km
+                                </div>
+                            </button>
+                        }
+                    </div>
+                }
             }
         </aside>
     </main>
@@ -87,9 +104,15 @@
     private IReadOnlyList<DeviceTelemetryState> _devices = [];
     private string? _selectedDeviceId;
     private bool _mapInitialized;
+    private bool _trailsVisible = true;
 
     private double AverageSpeed =>
         _devices.Count == 0 ? 0 : _devices.Average(d => d.Latest.SpeedKmh);
+
+    private DeviceTelemetryState? SelectedDevice =>
+        string.IsNullOrEmpty(_selectedDeviceId)
+            ? null
+            : _devices.FirstOrDefault(d => string.Equals(d.Latest.DeviceId, _selectedDeviceId, StringComparison.OrdinalIgnoreCase));
 
     protected override void OnInitialized()
     {
@@ -121,12 +144,42 @@
         });
     }
 
+    private void ClearSelection()
+    {
+        _selectedDeviceId = null;
+    }
+
     private async Task FocusDeviceAsync(string deviceId)
     {
         _selectedDeviceId = deviceId;
         try
         {
             await JS.InvokeVoidAsync("telemetryMap.focusDevice", deviceId);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    private async Task ToggleTrailsAsync()
+    {
+        _trailsVisible = !_trailsVisible;
+        try
+        {
+            await JS.InvokeVoidAsync("telemetryMap.setTrailsVisible", _trailsVisible);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    private async Task ClearTrailsAsync()
+    {
+        TelemetryStore.ClearTrails();
+        _devices = TelemetryStore.GetSnapshot();
+        try
+        {
+            await JS.InvokeVoidAsync("telemetryMap.clearTrails");
         }
         catch (JSDisconnectedException)
         {

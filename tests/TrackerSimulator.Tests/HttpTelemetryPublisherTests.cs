@@ -68,6 +68,7 @@ public sealed class HttpTelemetryPublisherTests
             TimestampUtc: new DateTimeOffset(2026, 11, 25, 18, 0, 0, TimeSpan.Zero),
             Latitude: -23.550520,
             Longitude: -46.633308,
+            AltitudeMeters: 762.5,
             SpeedKmh: 45.5,
             HeadingDegrees: 120.0,
             IgnitionOn: true,

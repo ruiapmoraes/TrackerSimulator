@@ -119,8 +119,9 @@ html, body {
 
 .fleet-header {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
+    gap: 0.5rem;
     padding: 0.9rem 1rem;
     border-bottom: 1px solid var(--border);
 }
@@ -128,6 +129,27 @@ html, body {
 .fleet-header h2 {
     margin: 0;
     font-size: 0.95rem;
+}
+
+.fleet-actions {
+    display: flex;
+    gap: 0.4rem;
+}
+
+.btn-secondary {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 0.72rem;
+    padding: 0.3rem 0.55rem;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.btn-secondary:hover {
+    border-color: var(--accent);
+    background: #2f3e57;
 }
 
 .hint {
@@ -215,10 +237,263 @@ html, body {
     color: var(--muted);
 }
 
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.45);
+}
+
+.leaflet-popup-content-wrapper {
+    border-radius: 10px;
+}
+
+.leaflet-popup-content {
+    margin: 0.7rem 0.85rem;
+    min-width: 210px;
+}
+
+.leaflet-container a.leaflet-popup-close-button {
+    color: var(--muted);
+    padding: 6px 6px 0 0;
+}
+
+.leaflet-container a.leaflet-popup-close-button:hover {
+    color: var(--text);
+}
+
 .map-popup {
-    color: #0f172a;
+    font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 0.78rem;
+    line-height: 1.4;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+
+.popup-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-bottom: 0.45rem;
+    margin-bottom: 0.45rem;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.84rem;
+}
+
+.popup-pill {
+    background: rgba(56, 189, 248, 0.16);
+    color: var(--accent);
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 0.12rem 0.45rem;
+    border-radius: 999px;
+}
+
+.popup-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.popup-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.popup-row span {
+    color: var(--muted);
+}
+
+.popup-row strong {
+    font-weight: 600;
+    color: var(--text);
+}
+
+.popup-footer {
+    margin-top: 0.5rem;
+    padding-top: 0.4rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.7rem;
+    color: var(--muted);
+}
+
+.popup-address {
+    margin-top: 0.45rem;
+    padding-top: 0.4rem;
+    border-top: 1px dashed var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.address-card {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.6rem 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.address-card strong {
+    font-size: 0.86rem;
+}
+
+.details-panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+
+.details-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.details-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.details-title h2 {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.details-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0.9rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.5rem;
+}
+
+.metric-box {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.55rem 0.7rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.metric-label {
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-transform: uppercase;
+}
+
+.metric-box strong {
+    font-size: 0.92rem;
+}
+
+.altitude-section,
+.trail-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.section-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+}
+
+.section-header h3 {
+    margin: 0;
+    font-size: 0.88rem;
+}
+
+.altitude-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.45rem;
+}
+
+.alt-stat {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.4rem 0.55rem;
+    display: flex;
+    flex-direction: column;
+    font-size: 0.72rem;
+    color: var(--muted);
+}
+
+.alt-stat strong {
+    color: var(--text);
     font-size: 0.85rem;
-    line-height: 1.45;
+    margin-top: 0.1rem;
+}
+
+.altitude-chart-box {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.5rem;
+    min-height: 112px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.altitude-svg {
+    width: 100%;
+    height: 96px;
+    display: block;
+}
+
+.trail-table-wrapper {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    max-height: 210px;
+    overflow-y: auto;
+}
+
+.trail-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.74rem;
+}
+
+.trail-table th,
+.trail-table td {
+    padding: 0.4rem 0.55rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+}
+
+.trail-table th {
+    position: sticky;
+    top: 0;
+    background: var(--panel);
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.trail-table tr:last-child td {
+    border-bottom: none;
 }
 
 @media (max-width: 900px) {
