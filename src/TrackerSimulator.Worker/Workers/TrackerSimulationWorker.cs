@@ -1,4 +1,6 @@
+using System.Diagnostics.Metrics;
 using Microsoft.Extensions.Options;
+using TrackerSimulator.Contracts;
 using TrackerSimulator.Worker.Options;
 using TrackerSimulator.Worker.Services;
 
@@ -9,9 +11,13 @@ namespace TrackerSimulator.Worker.Workers;
 /// </summary>
 public sealed class TrackerSimulationWorker(
     ITelemetryPublisher publisher,
+    IRouteProvider routeProvider,
+    IReverseGeocoder reverseGeocoder,
     IOptions<SimulationOptions> options,
     ILogger<TrackerSimulationWorker> logger) : BackgroundService
 {
+    private static readonly Counter<long> PacketsGeneratedCounter =
+        TelemetryDiagnostics.Meter.CreateCounter<long>("tracker.packets.generated");
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var settings = options.Value;
@@ -72,9 +78,33 @@ public sealed class TrackerSimulationWorker(
         await Task.Delay(initialDelayMs, stoppingToken);
 
         var lastTick = DateTimeOffset.UtcNow;
+        var nextRouteFetchAt = DateTimeOffset.MinValue;
 
         while (!stoppingToken.IsCancellationRequested)
         {
+            if (settings.UseRoadRouting &&
+                !simulator.HasPendingRoute &&
+                DateTimeOffset.UtcNow >= nextRouteFetchAt)
+            {
+                var destination = new RoutePoint(
+                    settings.BaseLatitude + (Random.Shared.NextDouble() - 0.5) * 2 * settings.RouteRadiusDegrees,
+                    settings.BaseLongitude + (Random.Shared.NextDouble() - 0.5) * 2 * settings.RouteRadiusDegrees);
+
+                var route = await routeProvider.GetRouteAsync(
+                    simulator.CurrentPosition,
+                    destination,
+                    stoppingToken);
+
+                if (route.Count >= 2)
+                {
+                    simulator.SetRoute(route);
+                }
+                else
+                {
+                    nextRouteFetchAt = DateTimeOffset.UtcNow.AddSeconds(30);
+                }
+            }
+
             var jitter = settings.JitterMs > 0
                 ? Random.Shared.Next(-settings.JitterMs, settings.JitterMs + 1)
                 : 0;
@@ -87,6 +117,26 @@ public sealed class TrackerSimulationWorker(
             lastTick = now;
 
             var telemetry = simulator.NextTelemetry(elapsed, now);
+
+            using var activity = TelemetryDiagnostics.ActivitySource.StartActivity("tracker.tick");
+            activity?.SetTag("tracker.device_id", telemetry.DeviceId);
+            activity?.SetTag("tracker.sequence_number", telemetry.SequenceNumber);
+            activity?.SetTag("tracker.ignition_on", telemetry.IgnitionOn);
+
+            PacketsGeneratedCounter.Add(1, new KeyValuePair<string, object?>("device_id", telemetry.DeviceId));
+
+            if (settings.UseReverseGeocoding)
+            {
+                var address = await reverseGeocoder.ReverseGeocodeAsync(
+                    telemetry.Latitude,
+                    telemetry.Longitude,
+                    stoppingToken);
+
+                if (address is not null)
+                {
+                    telemetry = telemetry with { Address = address };
+                }
+            }
 
             await concurrencyGate.WaitAsync(stoppingToken);
             try

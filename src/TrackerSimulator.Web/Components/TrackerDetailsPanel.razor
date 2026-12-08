@@ -1,0 +1,186 @@
+@using System.Globalization
+@using TrackerSimulator.Web.Services
+
+<div class="details-panel">
+    <div class="details-header">
+        <button type="button" class="btn-secondary" @onclick="OnBack">← Voltar</button>
+        <div class="details-title">
+            <h2>@Device.Latest.DeviceId</h2>
+            <span class="badge @StatusClass">@StatusLabel</span>
+        </div>
+    </div>
+
+    <div class="details-body">
+        <div class="metrics-grid">
+            <div class="metric-box">
+                <span class="metric-label">Velocidade</span>
+                <strong>@Device.Latest.SpeedKmh.ToString("F1") km/h</strong>
+            </div>
+            <div class="metric-box">
+                <span class="metric-label">Altitude atual</span>
+                <strong>@Device.Latest.AltitudeMeters.ToString("F1") m</strong>
+            </div>
+            <div class="metric-box">
+                <span class="metric-label">Direção</span>
+                <strong>@Device.Latest.HeadingDegrees.ToString("F0")°</strong>
+            </div>
+            <div class="metric-box">
+                <span class="metric-label">Bateria</span>
+                <strong>@Device.Latest.BatteryPercent%</strong>
+            </div>
+            <div class="metric-box">
+                <span class="metric-label">Odômetro</span>
+                <strong>@Device.Latest.OdometerKm.ToString("F2") km</strong>
+            </div>
+            <div class="metric-box">
+                <span class="metric-label">Pacote</span>
+                <strong>#@Device.Latest.SequenceNumber</strong>
+            </div>
+        </div>
+
+        @if (Device.Latest.Address is { } addr)
+        {
+            <div class="address-card">
+                <span class="metric-label">Endereço atual</span>
+                <strong>@(addr.Street ?? "Logradouro não identificado")</strong>
+                <span class="hint">
+                    @string.Join(" · ", new[] { addr.Neighborhood, addr.PostalCode, addr.City }.Where(s => !string.IsNullOrWhiteSpace(s)))
+                </span>
+            </div>
+        }
+
+        <div class="altitude-section">
+            <div class="section-header">
+                <h3>Altitude na rota</h3>
+                <span class="hint">@Device.Trail.Count ponto(s)</span>
+            </div>
+
+            <div class="altitude-stats">
+                <div class="alt-stat">
+                    <span>Mín</span>
+                    <strong>@MinAltitude.ToString("F1") m</strong>
+                </div>
+                <div class="alt-stat">
+                    <span>Média</span>
+                    <strong>@AvgAltitude.ToString("F1") m</strong>
+                </div>
+                <div class="alt-stat">
+                    <span>Máx</span>
+                    <strong>@MaxAltitude.ToString("F1") m</strong>
+                </div>
+            </div>
+
+            <div class="altitude-chart-box">
+                @if (Device.Trail.Count < 2)
+                {
+                    <p class="hint">Aguardando mais pontos para traçar o perfil de altitude...</p>
+                }
+                else
+                {
+                    <svg viewBox="0 0 300 100" class="altitude-svg" preserveAspectRatio="none" aria-label="Perfil de altitude da rota">
+                        <defs>
+                            <linearGradient id="altGradient" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45" />
+                                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.02" />
+                            </linearGradient>
+                        </defs>
+                        <polygon points="@AreaPoints" fill="url(#altGradient)" />
+                        <polyline points="@LinePoints" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+                    </svg>
+                }
+            </div>
+        </div>
+
+        <div class="trail-section">
+            <div class="section-header">
+                <h3>Pontos da rota</h3>
+                <span class="hint">Mais recentes primeiro</span>
+            </div>
+
+            <div class="trail-table-wrapper">
+                <table class="trail-table">
+                    <thead>
+                        <tr>
+                            <th>Seq</th>
+                            <th>Logradouro</th>
+                            <th>Altitude</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (var i = Device.Trail.Count - 1; i >= 0; i--)
+                        {
+                            var point = Device.Trail[i];
+                            <tr>
+                                <td>#@point.SequenceNumber</td>
+                                <td>@(point.Address?.Street ?? $"{point.Latitude:F4}, {point.Longitude:F4}")</td>
+                                <td>@point.AltitudeMeters.ToString("F1") m</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public required DeviceTelemetryState Device { get; set; }
+
+    [Parameter]
+    public EventCallback OnBack { get; set; }
+
+    private string StatusClass =>
+        !Device.Latest.IgnitionOn ? "off" : (Device.Latest.SpeedKmh > 0 ? "moving" : "idle");
+
+    private string StatusLabel =>
+        !Device.Latest.IgnitionOn ? "Desligado" : (Device.Latest.SpeedKmh > 0 ? "Em rota" : "Parado");
+
+    private double MinAltitude =>
+        Device.Trail.Count == 0 ? Device.Latest.AltitudeMeters : Device.Trail.Min(p => p.AltitudeMeters);
+
+    private double MaxAltitude =>
+        Device.Trail.Count == 0 ? Device.Latest.AltitudeMeters : Device.Trail.Max(p => p.AltitudeMeters);
+
+    private double AvgAltitude =>
+        Device.Trail.Count == 0 ? Device.Latest.AltitudeMeters : Device.Trail.Average(p => p.AltitudeMeters);
+
+    private string LinePoints => BuildSvgPoints(closeArea: false);
+
+    private string AreaPoints => BuildSvgPoints(closeArea: true);
+
+    private string BuildSvgPoints(bool closeArea)
+    {
+        var count = Device.Trail.Count;
+        if (count < 2)
+        {
+            return string.Empty;
+        }
+
+        const double width = 300.0;
+        const double height = 100.0;
+        const double padY = 8.0;
+
+        var min = MinAltitude;
+        var max = MaxAltitude;
+        var range = Math.Max(1.0, max - min);
+
+        var coords = new List<string>(count + (closeArea ? 2 : 0));
+
+        for (var i = 0; i < count; i++)
+        {
+            var x = (i / (double)(count - 1)) * width;
+            var normalized = (Device.Trail[i].AltitudeMeters - min) / range;
+            var y = height - padY - (normalized * (height - 2 * padY));
+            coords.Add($"{x.ToString("F1", CultureInfo.InvariantCulture)},{y.ToString("F1", CultureInfo.InvariantCulture)}");
+        }
+
+        if (closeArea)
+        {
+            coords.Add($"{width.ToString("F1", CultureInfo.InvariantCulture)},{height.ToString("F1", CultureInfo.InvariantCulture)}");
+            coords.Add($"0.0,{height.ToString("F1", CultureInfo.InvariantCulture)}");
+        }
+
+        return string.Join(' ', coords);
+    }
+}
