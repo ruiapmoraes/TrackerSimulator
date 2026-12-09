@@ -39,10 +39,10 @@ TrackerSimulator.Worker  ──(HTTP POST /api/telemetry)──▶  TrackerSimul
 ### Estrutura da Solução
 
 - `src/TrackerSimulator.Contracts`: contrato compartilhado (`TrackerTelemetry`, `LocationAddress`) e diagnósticos (`TelemetryDiagnostics`).
-- `src/TrackerSimulator.Worker`: simulador de frota em vias reais (OSRM + fallback), geocodificação reversa opcional (Nominatim) e publicador HTTP.
-- `src/TrackerSimulator.Web`: API de ingestão, store em memória, Hub SignalR e dashboard Blazor com perfil de altitude e pontos clicáveis.
+- `src/TrackerSimulator.Worker`: simulador de frota em vias reais (OSRM + fallback), geocodificação reversa opcional (Nominatim), DI dedicada (`DependencyInjection.cs`) e publicador HTTP.
+- `src/TrackerSimulator.Web`: endpoints modulares (`IEndpoint` / `TelemetryEndpoints`), DI dedicada (`DependencyInjection.cs`), store em memória, Hub SignalR e dashboard Blazor com perfil de altitude e pontos clicáveis.
 - `tests/TrackerSimulator.Tests`: testes unitários do simulador, roteador OSRM, geocodificador, publicador HTTP e store em memória.
-- `docs/`: artigo Dev.to e planos técnicos de evolução ([road-routing-plan.md](docs/road-routing-plan.md), [observability-plan.md](docs/observability-plan.md) e [route-report-geocoding-plan.md](docs/route-report-geocoding-plan.md)).
+- `docs/`: artigo Dev.to e planos técnicos de evolução ([road-routing-plan.md](docs/road-routing-plan.md), [observability-plan.md](docs/observability-plan.md), [route-report-geocoding-plan.md](docs/route-report-geocoding-plan.md) e [refactoring-di-endpoints-plan.md](docs/refactoring-di-endpoints-plan.md)).
 
 ### Configuração (`appsettings.json`)
 
@@ -119,10 +119,10 @@ TrackerSimulator.Worker  ──(HTTP POST /api/telemetry)──▶  TrackerSimul
 ### Solution Structure
 
 - `src/TrackerSimulator.Contracts`: shared telemetry contract (`TrackerTelemetry`, `LocationAddress`) and diagnostics (`TelemetryDiagnostics`).
-- `src/TrackerSimulator.Worker`: real-road fleet simulator (OSRM + fallback), optional reverse geocoding (Nominatim), and HTTP telemetry publisher.
-- `src/TrackerSimulator.Web`: ingestion API, in-memory store, SignalR Hub, and Blazor dashboard with altitude profile and clickable trail points.
+- `src/TrackerSimulator.Worker`: real-road fleet simulator (OSRM + fallback), optional reverse geocoding (Nominatim), dedicated DI (`DependencyInjection.cs`), and HTTP telemetry publisher.
+- `src/TrackerSimulator.Web`: modular Minimal API endpoints (`IEndpoint` / `TelemetryEndpoints`), dedicated DI (`DependencyInjection.cs`), in-memory store, SignalR Hub, and Blazor dashboard with altitude profile and clickable trail points.
 - `tests/TrackerSimulator.Tests`: unit tests for the simulator, OSRM route provider, reverse geocoder, HTTP publisher, and telemetry store.
-- `docs/`: Dev.to article draft and technical evolution plans ([road-routing-plan.md](docs/road-routing-plan.md), [observability-plan.md](docs/observability-plan.md), and [route-report-geocoding-plan.md](docs/route-report-geocoding-plan.md)).
+- `docs/`: Dev.to article draft and technical evolution plans ([road-routing-plan.md](docs/road-routing-plan.md), [observability-plan.md](docs/observability-plan.md), [route-report-geocoding-plan.md](docs/route-report-geocoding-plan.md), and [refactoring-di-endpoints-plan.md](docs/refactoring-di-endpoints-plan.md)).
 
 ### Configuration (`appsettings.json`)
 
